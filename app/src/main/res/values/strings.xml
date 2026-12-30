@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Bellnote</string>
+    <string name="app_name">一屏三记</string>
 
     <string name="main_empty">暂无待办\n收到推送或手动添加后会出现在这里</string>
     <string name="btn_add_manual">手动添加</string>

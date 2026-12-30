@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.YipingSanji" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/ys_moss</item>
+        <item name="colorPrimaryDark">@color/ys_moss_deep</item>
+        <item name="colorAccent">@color/ys_accent</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/ys_paper</item>
+        <item name="android:statusBarColor">@color/ys_paper</item>
+        <item name="android:navigationBarColor">@color/ys_paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorControlNormal">@color/ys_moss</item>
+        <item name="android:colorControlActivated">@color/ys_accent</item>
+    </style>
+</resources>

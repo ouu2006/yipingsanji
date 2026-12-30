@@ -9,7 +9,7 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 /**
  * 离线 OCR：ML Kit 中文识别，模型随包内置，不联网、不需要 GMS。
  *
- * 只负责「图 → 文字」，怎么从文字里抽待办是 [com.bellnote.parser] 的事。
+ * 只负责「图 → 文字」，怎么从文字里抽账目是 [com.bellnote.ledger.ExpenseParser] 的事。
  */
 object OfflineOcr {
 

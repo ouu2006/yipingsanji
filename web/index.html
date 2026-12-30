@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>一屏三记 · 交互原型</title>
+<style>
+  :root{
+    --paper:#f9f2e5; --card:#fffcf5; --ink:#1d2a24; --soft:#5e6c63; --mute:#8b978f;
+    --line:#e8dcc8; --accent:#e85d2a; --accent-dark:#d45122; --moss:#315d4a; --deep:#1c4034;
+    --cream:#fff3db; --mint:#ddebe0; --amber:#f2c15e; --red:#b63d2d; --hero-end:#3a6b54;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 15% 10%,rgba(221,235,224,.95) 0,transparent 33%),
+      radial-gradient(circle at 88% 88%,rgba(255,227,214,.8) 0,transparent 30%),
+      #f2eadc;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font-family:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(232,93,42,.32);outline-offset:2px}
+  .hidden{display:none!important}
+
+  .stage{
+    max-width:1240px;margin:0 auto;min-height:100vh;padding:44px 52px;
+    display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:76px;align-items:center;
+  }
+  .pitch{max-width:590px;align-self:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;
+    background:rgba(255,252,245,.82);border:1px solid var(--line);color:var(--moss);
+    font-size:13px;font-weight:800;letter-spacing:.06em;
+  }
+  .eyebrow i{display:block;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .pitch h1{font-size:78px;line-height:1.02;font-weight:900;letter-spacing:-4px;margin:22px 0 12px}
+  .pitch h1 em{font-style:normal;color:var(--accent)}
+  .pitch .lead{font-size:28px;line-height:1.45;font-weight:700;margin:0;color:#263b31}
+  .pitch .desc{font-size:16px;line-height:1.85;color:var(--soft);margin:18px 0 0;max-width:510px}
+  .flow{display:grid;gap:12px;margin:30px 0 0;max-width:520px}
+  .flow-item{
+    display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center;
+    padding:15px 18px;border-radius:20px;background:rgba(255,252,245,.75);
+    border:1px solid rgba(232,220,200,.9);box-shadow:0 8px 22px rgba(57,77,65,.05);
+  }
+  .flow-num{
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+    background:var(--mint);color:var(--moss);font-weight:900;font-size:14px;letter-spacing:.03em;
+  }
+  .flow-item:nth-child(2) .flow-num{background:var(--accent-soft,#ffe3d6);color:var(--accent)}
+  .flow-item:nth-child(3) .flow-num{background:#f8e8c8;color:#8a641a}
+  .flow-title{font-size:15px;font-weight:800;line-height:1.3}
+  .flow-text{font-size:12.5px;color:var(--soft);margin-top:4px;line-height:1.5}
+  .proto-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .proto-foot span{font-size:12px;padding:6px 10px;border-radius:9px;background:rgba(49,93,74,.08);color:var(--moss);font-weight:700}
+  .pitch .small{margin:16px 0 0;font-size:12px;color:var(--mute);line-height:1.7}
+
+  .phone{
+    position:relative;width:430px;height:900px;border-radius:48px;overflow:hidden;isolation:isolate;
+    background:var(--paper);border:10px solid #15251f;
+    box-shadow:0 36px 90px rgba(29,42,36,.3),0 8px 24px rgba(29,42,36,.16),inset 0 0 0 1px rgba(255,255,255,.14);
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:32px;flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;background:var(--paper);color:#22352c;font-size:12px;font-weight:800;letter-spacing:.01em;
+  }
+  .status-icons{display:flex;align-items:center;gap:6px}
+  .signal{display:flex;align-items:flex-end;gap:2px;height:11px}
+  .signal i{display:block;width:3px;border-radius:2px;background:#22352c}
+  .signal i:nth-child(1){height:4px}.signal i:nth-child(2){height:6px}.signal i:nth-child(3){height:8px}.signal i:nth-child(4){height:11px}
+  .battery{width:21px;height:10px;border:1.6px solid #22352c;border-radius:3px;padding:1.5px;position:relative}
+  .battery::before{content:"";display:block;height:100%;width:78%;background:#22352c;border-radius:1px}
+  .battery::after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:4px;border-radius:0 2px 2px 0;background:#22352c}
+  .app{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--paper)}
+  .shell{flex:1;min-height:0;display:flex;flex-direction:column}
+  .screen{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+  .screen::-webkit-scrollbar{display:none}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px 8px;gap:12px;flex:none}
+  .brand{font-size:30px;line-height:1.15;font-weight:900;letter-spacing:-1px;margin:0}
+  .date-line{font-size:12.5px;color:var(--soft);margin-top:3px}
+  .local-chip{
+    flex:none;background:#fff3db;color:var(--moss);font-size:12px;font-weight:800;
+    padding:8px 12px;border-radius:99px;white-space:nowrap;
+  }
+  .ledger-pad{padding:8px 20px 26px}
+  .hero{
+    position:relative;overflow:hidden;border-radius:28px;padding:22px 24px 20px;color:#fff4dc;
+    background:linear-gradient(115deg,var(--deep) 0%,var(--hero-end) 100%);
+    box-shadow:0 14px 28px rgba(31,74,59,.22);
+  }
+  .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.065);pointer-events:none}
+  .hero::before{width:200px;height:200px;right:-75px;top:-105px}
+  .hero::after{width:130px;height:130px;right:26px;bottom:-92px;background:rgba(242,193,94,.11)}
+  .hero > *{position:relative;z-index:1}
+  .hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .hero-label{font-size:13px;font-weight:800;letter-spacing:.15em;color:#e9f5ea}
+  .hero-no{font-size:11.5px;color:#b8d2c3;letter-spacing:.04em}
+  .hero-total{font-family:"Arial Black","Segoe UI",sans-serif;font-weight:900;font-size:45px;line-height:1.15;letter-spacing:-1.6px;margin:4px 0 8px;color:#fff4dc;white-space:nowrap}
+  .hero-stats{display:flex;align-items:center;gap:12px;color:#e9f5ea;font-size:13px}
+  .hero-stats i{display:block;width:1px;height:13px;background:rgba(211,230,216,.42)}
+  .hero-note{margin:13px 0 0;color:#c9ddcf;font-size:12.5px;line-height:1.5}
+  .primary-btn{
+    width:100%;height:62px;border:0;border-radius:20px;background:var(--accent);color:#fff;
+    font-size:19px;font-weight:800;letter-spacing:.01em;margin-top:16px;
+    box-shadow:0 9px 20px rgba(232,93,42,.25);transition:background .15s,transform .15s,box-shadow .15s;
+  }
+  .primary-btn:hover{background:var(--accent-dark)}
+  .primary-btn:active{transform:translateY(1px);box-shadow:0 5px 12px rgba(232,93,42,.22)}
+  .primary-btn:disabled{opacity:.65;cursor:wait}
+  .helper{text-align:center;font-size:11.5px;color:var(--soft);margin:6px 0 0}
+  .quick-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .secondary-btn{
+    height:52px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font-size:14.5px;font-weight:800;transition:border-color .15s,transform .15s,background .15s;
+  }
+  .secondary-btn:hover{border-color:#d7c5a8;background:#fffdf8}
+  .secondary-btn:active{transform:translateY(1px)}
+
+  .list-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 10px;gap:12px}
+  .list-head h2{font-size:20px;font-weight:900;letter-spacing:-.3px;margin:0}
+  .text-btn{background:transparent;border:0;color:var(--accent);font-weight:800;font-size:13.5px;padding:8px 0 8px 10px}
+  .empty{
+    border:1px solid var(--line);border-radius:22px;background:var(--card);padding:28px 22px;text-align:center;
+    color:var(--soft);font-size:13.5px;line-height:1.9;
+  }
+  .empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+  .entries{display:grid;gap:10px}
+  .entry{
+    display:flex;align-items:center;gap:12px;padding:14px 15px;border-radius:22px;
+    background:var(--card);border:1px solid var(--line);transition:border-color .15s,transform .15s,box-shadow .15s;
+  }
+  .entry:hover{border-color:#d9c7ab;box-shadow:0 6px 16px rgba(57,77,65,.07)}
+  .entry-main{
+    flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:0;color:inherit;display:block;
+  }
+  .entry-title{display:flex;align-items:center;gap:7px;min-width:0}
+  .merchant{font-size:15.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .tag{flex:none;padding:3px 7px;border-radius:8px;background:var(--mint);color:var(--moss);font-size:10.5px;font-weight:800;line-height:1.3}
+  .tag.cat-food{color:var(--accent);background:#ffe8dc}
+  .tag.cat-shop{color:var(--red);background:#fbe3dc}
+  .tag.cat-other{color:var(--soft);background:#f0ebe0}
+  .entry-meta{display:block;color:var(--soft);font-size:11.5px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry-side{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+  .entry-amount{font-family:"Arial Black","Segoe UI",sans-serif;font-weight:900;font-size:18px;letter-spacing:-.4px;white-space:nowrap}
+  .entry-delete{border:0;background:transparent;color:var(--mute);font-size:10.5px;padding:3px 0 0 8px}
+  .entry-delete:hover{color:var(--red)}
+
+  .me-hero{border-radius:28px;padding:25px 24px;color:#fff4dc;background:linear-gradient(115deg,var(--deep),var(--hero-end));box-shadow:0 14px 28px rgba(31,74,59,.2);font-size:25px;font-weight:900;line-height:1.5}
+  .me-card{margin-top:14px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:18px;font-size:13.5px;line-height:1.9;color:var(--ink)}
+  .me-card b{color:var(--moss)}
+  .stack-btn{
+    width:100%;height:52px;border-radius:18px;border:1px solid var(--line);background:var(--card);
+    font-size:14.5px;font-weight:800;color:var(--ink);margin-top:10px;
+  }
+  .stack-btn.danger{color:var(--red)}
+  .stack-btn:first-of-type{margin-top:14px}
+
+  .bottom-nav{
+    flex:none;height:62px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);
+    border-top:1px solid rgba(232,220,200,.55);padding:0 8px;
+  }
+  .nav-btn{border:0;background:transparent;color:var(--soft);font-size:13.5px;font-weight:800;letter-spacing:.01em}
+  .nav-btn.active{color:var(--accent)}
+
+  .review-pad{padding:14px 20px 30px}
+  .review-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .back-btn{border:0;background:transparent;color:var(--moss);font-size:14px;font-weight:800;padding:12px 16px 12px 0}
+  .review-title{font-size:21px;font-weight:900;letter-spacing:-.3px}
+  .review-sub{font-size:12.5px;line-height:1.7;color:var(--soft);margin:6px 0 0}
+  .form-card,.evidence-card{margin-top:14px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:18px 19px}
+  .field-label{display:block;font-size:11.5px;font-weight:800;letter-spacing:.09em;color:var(--soft);margin:16px 0 5px}
+  .field-label:first-child{margin-top:0}
+  .field-input{
+    display:block;width:100%;height:50px;border-radius:16px;border:1px solid var(--line);background:#fffdf8;
+    padding:0 14px;font-size:15.5px;color:var(--ink);
+  }
+  .field-input.amount{height:68px;font-family:"Arial Black","Segoe UI",sans-serif;font-weight:900;font-size:32px;letter-spacing:-.7px;padding:0 15px}
+  .field-input::placeholder{color:var(--mute);font-family:"Microsoft YaHei",sans-serif;font-weight:400}
+  select.field-input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--moss) 50%),linear-gradient(135deg,var(--moss) 50%,transparent 50%);background-position:calc(100% - 19px) 22px,calc(100% - 14px) 22px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:36px}
+  .readonly-time{font-size:15.5px;padding:9px 0 2px;color:var(--ink)}
+  .error-text{color:var(--red);font-size:12px;font-weight:700;line-height:1.6;margin:6px 0 0}
+  .hint-text{color:var(--red);font-size:11.5px;line-height:1.65;margin:6px 0 0}
+  .duplicate-box{margin-top:8px;border-radius:14px;padding:10px 12px;background:var(--cream);color:var(--red);font-size:11.5px;line-height:1.65}
+  .evidence-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .evidence-label{font-size:11.5px;font-weight:800;letter-spacing:.09em;color:var(--soft)}
+  .source-badge{font-size:10.5px;font-weight:800;color:var(--moss);background:var(--cream);padding:4px 9px;border-radius:99px}
+  .evidence-text{margin:9px 0 0;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.7;color:var(--ink)}
+  .review-save{margin-top:18px;height:60px;font-size:17.5px}
+  .review-cancel{width:100%;border:0;background:transparent;color:var(--soft);font-size:13.5px;padding:12px 0 10px}
+  .review-delete{width:100%;border:0;background:transparent;color:var(--red);font-size:13.5px;font-weight:800;padding:10px 0}
+
+  .overlay{position:absolute;inset:0;z-index:20;background:rgba(20,35,28,.42);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}
+  .overlay.center{align-items:center}
+  .sheet{width:100%;max-height:92%;overflow-y:auto;background:var(--card);border-radius:30px 30px 0 0;padding:10px 22px 24px;box-shadow:0 -12px 38px rgba(20,35,28,.18);animation:sheet-in .22s ease-out}
+  @keyframes sheet-in{from{transform:translateY(22px);opacity:.4}to{transform:translateY(0);opacity:1}}
+  .sheet-handle{width:38px;height:4px;border-radius:99px;background:#e4d6bf;margin:0 auto 14px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sheet-head h3{margin:0;font-size:20px;font-weight:900;letter-spacing:-.3px}
+  .icon-close{width:34px;height:34px;border-radius:50%;border:0;background:var(--paper);color:var(--soft);font-size:21px;line-height:1;display:grid;place-items:center}
+  .sheet-sub{font-size:12.5px;color:var(--soft);line-height:1.75;margin:8px 0 12px}
+  .sample-frame{height:242px;overflow:hidden;border-radius:20px;border:1px solid var(--line);background:#f2f5f1}
+  .sample-frame img{display:block;width:100%;height:auto}
+  .sheet .primary-btn{height:56px;font-size:17px;margin-top:14px}
+  .progress{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--moss);font-weight:700}
+  .progress-bar{flex:1;height:5px;border-radius:99px;background:#e9dfcc;overflow:hidden}
+  .progress-bar::after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:var(--accent);animation:progress 1s ease-in-out infinite alternate}
+  @keyframes progress{from{transform:translateX(-30%)}to{transform:translateX(170%)}}
+  .proto-note{font-size:11px;color:var(--mute);line-height:1.65;margin:11px 0 0;text-align:center}
+  .manual-input{width:100%;height:54px;border-radius:16px;border:1px solid var(--line);background:#fffdf8;padding:0 14px;font-size:16px;color:var(--ink);margin-top:4px}
+  .sheet-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:14px}
+  .ghost-btn{height:54px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:15px}
+  .sheet-actions .primary-btn{height:54px;margin:0;font-size:16px}
+
+  .dialog{width:calc(100% - 44px);background:var(--card);border-radius:24px;padding:22px 20px 16px;box-shadow:0 20px 50px rgba(20,35,28,.25);animation:sheet-in .18s ease-out}
+  .dialog h3{margin:0;font-size:19px;font-weight:900}
+  .dialog p{margin:9px 0 0;font-size:13px;line-height:1.8;color:var(--soft);white-space:pre-line}
+  .dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .dialog-actions.one{grid-template-columns:1fr}
+  .dialog-btn{height:48px;border-radius:15px;border:0;font-size:14px;font-weight:800}
+  .dialog-btn.cancel{background:var(--paper);color:var(--soft)}
+  .dialog-btn.ok{background:var(--ink);color:#fff}
+  .dialog-btn.danger{background:var(--red);color:#fff}
+
+  .toast{
+    position:absolute;left:50%;bottom:82px;transform:translateX(-50%);z-index:35;max-width:82%;
+    background:var(--ink);color:#fff;border-radius:99px;padding:10px 18px;font-size:12.5px;font-weight:700;
+    box-shadow:0 12px 26px rgba(20,35,28,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    animation:toast-in .2s ease-out;
+  }
+  @keyframes toast-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+  .undo{
+    position:absolute;left:16px;right:16px;bottom:74px;z-index:30;display:flex;align-items:center;gap:8px;
+    background:var(--ink);color:#fff;border-radius:16px;padding:10px 8px 10px 17px;font-size:12.5px;
+    box-shadow:0 12px 26px rgba(20,35,28,.25);animation:toast-in .2s ease-out;
+  }
+  .undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .undo button{border:0;background:transparent;color:var(--amber);font-weight:900;font-size:13.5px;padding:9px 11px}
+
+  @media (max-width:980px){
+    .stage{grid-template-columns:1fr;justify-items:center;gap:28px;padding:28px 18px 38px}
+    .pitch{display:none}
+  }
+  @media (max-width:600px){
+    html,body{height:100%;overflow:hidden}
+    .stage{display:block;padding:0;min-height:0;height:100dvh}
+    .phone{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}
+    .statusbar{height:30px;padding-top:env(safe-area-inset-top,0)}
+    .bottom-nav{height:62px;padding-bottom:env(safe-area-inset-bottom,0)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="pitch" aria-label="原型说明">
+    <div class="eyebrow"><i></i>交互原型 · v0.1 雏形</div>
+    <h1>一屏<em>三记</em></h1>
+    <p class="lead">把花出去的，<br>记清楚。</p>
+    <p class="desc">不是把表单堆在首页：先回答“这个月花了多少”，再给截图和一句话两个清楚入口。任何识别结果都先停在复核页，点“确认入账”才真正写进账本。</p>
+    <div class="flow">
+      <div class="flow-item">
+        <div class="flow-num">01</div>
+        <div><div class="flow-title">截图或一句话</div><div class="flow-text">认出金额、商户、分类和时间；认不出金额就让你自己填。</div></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-num">02</div>
+        <div><div class="flow-title">先复核，再入账</div><div class="flow-text">金额、商户、分类都能改；同一张截图同一个金额只记一次。</div></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-num">03</div>
+        <div><div class="flow-title">本地账本，随时反悔</div><div class="flow-text">整数“分”存储；删错了 5 秒内可撤销，数据只留在这台设备。</div></div>
+      </div>
+    </div>
+    <div class="proto-foot"><span>离线 OCR</span><span>人工复核</span><span>本地 SQLite</span><span>删除可撤销</span></div>
+    <p class="small">这是浏览器里的可点原型，识别结果为演示数据；真实中文 OCR、SQLite 与可安装 APK 在 Android 工程里。</p>
+  </aside>
+
+  <main class="phone" aria-label="一屏三记交互原型">
+    <div class="statusbar" aria-hidden="true">
+      <span id="clock">09:41</span>
+      <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></span>
+    </div>
+
+    <div class="app">
+      <div id="ledgerShell" class="shell">
+        <header class="topbar">
+          <div>
+            <h1 class="brand">一屏三记</h1>
+            <div class="date-line" id="tvDateWeb"></div>
+          </div>
+          <div class="local-chip">本地账本 · 离线</div>
+        </header>
+
+        <div class="screen" id="ledgerScreen">
+          <div id="ledgerView">
+            <div class="ledger-pad">
+              <section id="homeTop">
+                <div class="hero">
+                  <div class="hero-top"><span class="hero-label">本月已花</span><span class="hero-no">01 / 账本</span></div>
+                  <div class="hero-total" id="monthTotal">¥0.00</div>
+                  <div class="hero-stats"><span id="monthCount">共 0 笔</span><i></i><span id="todayTotal">今天 ¥0.00</span></div>
+                  <p class="hero-note">只算花出去的，每一笔都明明白白。</p>
+                </div>
+                <button class="primary-btn" id="btnShot" type="button">＋　截图记账</button>
+                <p class="helper">从支付截图里认出金额，确认之后才入账</p>
+                <div class="quick-row">
+                  <button class="secondary-btn" id="btnManual" type="button">手动记一笔</button>
+                  <button class="secondary-btn" id="btnDemo" type="button">用样例图体验</button>
+                </div>
+              </section>
+
+              <div class="list-head" id="listHeader">
+                <h2 id="sectionTitle">最近明细</h2>
+                <button class="text-btn" id="btnSeeAll" type="button">查看全部 →</button>
+              </div>
+              <div class="empty" id="emptyState"><strong>还没有账目</strong>点上面的「截图记账」或「手动记一笔」，<br>第一笔就会出现在这里。</div>
+              <div class="entries" id="entriesList"></div>
+            </div>
+          </div>
+
+          <div id="meView" class="ledger-pad hidden">
+            <div class="me-hero">一屏三记<br>把花出去的，记清楚。</div>
+            <div class="me-card">
+              <b>版本 0.1.0 雏形</b><br>
+              数据只放在这台手机的本地账本里，不上传。<br>
+              这是一个基于 Bellnote 的 MIT 许可派生原型。<br>
+              支持从中文支付截图里认出金额、商户和分类，再由你确认入账。
+            </div>
+            <button class="stack-btn danger" id="btnClear" type="button">清空演示数据</button>
+            <button class="stack-btn" id="btnAbout" type="button">关于与来源</button>
+          </div>
+        </div>
+
+        <nav class="bottom-nav" aria-label="底部导航">
+          <button class="nav-btn active" id="navHome" type="button">●　首页</button>
+          <button class="nav-btn" id="navList" type="button">明细</button>
+          <button class="nav-btn" id="navMe" type="button">我的</button>
+        </nav>
+      </div>
+
+      <div id="reviewShell" class="shell hidden">
+        <div class="screen" id="reviewScreen">
+          <div class="review-pad">
+            <div class="review-head">
+              <button class="back-btn" id="btnReviewBack" type="button">← 返回</button>
+              <div class="review-title" id="reviewTitle">复核这一笔</div>
+            </div>
+            <p class="review-sub">先看一眼认出来的信息。不对就改，确认后才写进账本。</p>
+
+            <div class="form-card">
+              <label class="field-label" for="rvAmount">金额</label>
+              <input class="field-input amount" id="rvAmount" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="12">
+              <p class="error-text hidden" id="rvAmountError">没认出金额，请填一个</p>
+              <p class="hint-text hidden" id="rvHint"></p>
+              <p class="duplicate-box hidden" id="rvDuplicate"></p>
+
+              <label class="field-label" for="rvMerchant">商户</label>
+              <input class="field-input" id="rvMerchant" autocomplete="off" placeholder="未知商户" maxlength="30">
+
+              <label class="field-label" for="rvCategory">分类</label>
+              <select class="field-input" id="rvCategory">
+                <option>餐饮</option><option>交通</option><option>学习</option><option>购物</option><option>娱乐</option><option>其他</option>
+              </select>
+
+              <span class="field-label">记账时间</span>
+              <div class="readonly-time" id="rvTime"></div>
+
+              <label class="field-label" for="rvNote">备注（可不填）</label>
+              <input class="field-input" id="rvNote" autocomplete="off" placeholder="比如：和同事一起吃" maxlength="60">
+            </div>
+
+            <div class="evidence-card">
+              <div class="evidence-head"><span class="evidence-label">识别原文</span><span class="source-badge" id="rvBadge">样例体验</span></div>
+              <pre class="evidence-text" id="rvEvidence"></pre>
+            </div>
+
+            <button class="primary-btn review-save" id="rvSave" type="button">确认入账</button>
+            <button class="review-cancel" id="rvCancel" type="button">返回修改</button>
+            <button class="review-delete hidden" id="rvDelete" type="button">删除这一笔</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="undo hidden" id="undoBar" role="status">
+      <span id="undoText"></span>
+      <button id="undoBtn" type="button">撤销</button>
+    </div>
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="overlay hidden" id="shotSheet" role="dialog" aria-modal="true" aria-label="截图记账">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head"><h3>截图记账</h3><button class="icon-close" id="shotClose" type="button" aria-label="关闭">×</button></div>
+        <p class="sheet-sub">真实 App 会打开系统相册。原型里用这张样例账单模拟识别：</p>
+        <div class="sample-frame"><img src="assets/demo_payment.png" alt="样例支付账单：一食堂二楼 18.50 元"></div>
+        <button class="primary-btn" id="shotRead" type="button">读取样例账单</button>
+        <div class="progress hidden" id="shotProgress"><span id="shotProgressLabel">正在读这张截图…</span><span class="progress-bar"></span></div>
+        <p class="proto-note">浏览器原型不运行 OCR；识别结果是演示数据。</p>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="manualSheet" role="dialog" aria-modal="true" aria-label="手动记一笔">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head"><h3>手动记一笔</h3><button class="icon-close" id="manualClose" type="button" aria-label="关闭">×</button></div>
+        <p class="sheet-sub">写一句话就行，金额、分类和时间会先认出来，下一步还能改。</p>
+        <input class="manual-input" id="manualInput" autocomplete="off" placeholder="比如：午饭 18.5" maxlength="80">
+        <p class="error-text hidden" id="manualError">先写一句，比如：午饭 18.5</p>
+        <div class="sheet-actions">
+          <button class="ghost-btn" id="manualCancel" type="button">取消</button>
+          <button class="primary-btn" id="manualGo" type="button">去复核</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay center hidden" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <div class="dialog">
+        <h3 id="dlgTitle"></h3>
+        <p id="dlgBody"></p>
+        <div class="dialog-actions" id="dialogActions">
+          <button class="dialog-btn cancel" id="dlgCancel" type="button">取消</button>
+          <button class="dialog-btn danger" id="dlgOk" type="button">删除</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'ys_ledger_v1';
+  const CATEGORIES = ['餐饮', '交通', '学习', '购物', '娱乐', '其他'];
+  const MAX_FEN = 9999999999;
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    clock: $('clock'), tvDateWeb: $('tvDateWeb'), ledgerShell: $('ledgerShell'), reviewShell: $('reviewShell'),
+    ledgerScreen: $('ledgerScreen'), reviewScreen: $('reviewScreen'), ledgerView: $('ledgerView'), meView: $('meView'),
+    homeTop: $('homeTop'), monthTotal: $('monthTotal'), monthCount: $('monthCount'), todayTotal: $('todayTotal'),
+    btnShot: $('btnShot'), btnManual: $('btnManual'), btnDemo: $('btnDemo'),
+    sectionTitle: $('sectionTitle'), btnSeeAll: $('btnSeeAll'), emptyState: $('emptyState'), entriesList: $('entriesList'),
+    btnClear: $('btnClear'), btnAbout: $('btnAbout'), navHome: $('navHome'), navList: $('navList'), navMe: $('navMe'),
+    reviewTitle: $('reviewTitle'), btnReviewBack: $('btnReviewBack'), rvAmount: $('rvAmount'), rvAmountError: $('rvAmountError'),
+    rvHint: $('rvHint'), rvDuplicate: $('rvDuplicate'), rvMerchant: $('rvMerchant'), rvCategory: $('rvCategory'),
+    rvTime: $('rvTime'), rvNote: $('rvNote'), rvBadge: $('rvBadge'), rvEvidence: $('rvEvidence'), rvSave: $('rvSave'),
+    rvCancel: $('rvCancel'), rvDelete: $('rvDelete'),
+    shotSheet: $('shotSheet'), shotClose: $('shotClose'), shotRead: $('shotRead'), shotProgress: $('shotProgress'),
+    shotProgressLabel: $('shotProgressLabel'),
+    manualSheet: $('manualSheet'), manualClose: $('manualClose'), manualInput: $('manualInput'),
+    manualError: $('manualError'), manualCancel: $('manualCancel'), manualGo: $('manualGo'),
+    dialog: $('dialog'), dlgTitle: $('dlgTitle'), dlgBody: $('dlgBody'), dialogActions: $('dialogActions'),
+    dlgCancel: $('dlgCancel'), dlgOk: $('dlgOk'),
+    toast: $('toast'), undoBar: $('undoBar'), undoText: $('undoText'), undoBtn: $('undoBtn')
+  };
+
+  let entries = [];
+  let currentTab = 'home';
+  let viewMode = 'ledger';
+  let review = null;
+  let undoState = null;
+  let toastTimer = null;
+  let shotTimer = null;
+  let pendingDialogOk = null;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function esc(v) {
+    return String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function formatYuan(fen) {
+    const neg = fen < 0;
+    const abs = Math.abs(fen);
+    const whole = Math.floor(abs / 100);
+    const cents = abs % 100;
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + grouped + '.' + pad(cents);
+  }
+  function parseYuan(input) {
+    let s = String(input).trim().replace(/[¥￥,，\s]/g, '');
+    if (s.endsWith('元')) s = s.slice(0, -1);
+    if (!/^\d{1,9}(\.\d{1,2})?$/.test(s)) return null;
+    const parts = s.split('.');
+    const whole = Number(parts[0]);
+    const cents = Number(((parts[1] || '') + '00').slice(0, 2));
+    const fen = whole * 100 + cents;
+    return fen >= 1 && fen <= MAX_FEN ? fen : null;
+  }
+  function sameDay(a, b) {
+    const x = new Date(a), y = new Date(b);
+    return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+  }
+  function fmtShort(ts) {
+    const d = new Date(ts), now = new Date();
+    const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (sameDay(d, now)) return '今天 ' + hm;
+    const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (sameDay(d, yest)) return '昨天 ' + hm;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+  }
+  function fmtFull(ts) {
+    const d = new Date(ts);
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function todayHeader() {
+    const d = new Date();
+    const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 · ' + week;
+  }
+  function sourceLabel(source) {
+    return { screenshot: '截图识别', sample: '样例体验', manual: '手动记账' }[source] || '已修改';
+  }
+  function sourceShort(source) {
+    return { screenshot: '截图', sample: '样例', manual: '手动' }[source] || '修改';
+  }
+  function categoryClass(cat) {
+    if (cat === '餐饮') return 'cat-food';
+    if (cat === '购物') return 'cat-shop';
+    if (cat === '其他') return 'cat-other';
+    return '';
+  }
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  function hashFor(evidence, amountFen) {
+    return 'img:' + hashString(String(evidence).replace(/\s+/g, ' ').trim()) + ':' + amountFen;
+  }
+  function findDuplicate(hash, exceptId) {
+    if (!hash) return null;
+    return entries.find((e) => e.imageHash === hash && e.id !== exceptId) || null;
+  }
+  function nextId() {
+    return entries.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0) + 1;
+  }
+
+  function loadEntries() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((e) => e && typeof e.id === 'number' && typeof e.amountFen === 'number') : [];
+    } catch (_) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch (_) { /* prototype still works in memory */ }
+  }
+  function sampleEvidence() {
+    const d = new Date();
+    const date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    return '09:41\n账单详情\n支付成功\n¥18.50\n实付金额：¥18.50\n商户名称：一食堂二楼\n商品说明：午餐\n支付时间：' + date + ' 12:10\n支付方式：零钱';
+  }
+  function seedDemo() {
+    const now = new Date();
+    const at = (dayOffset, h, m) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, h, m, 0, 0);
+      return d.getTime();
+    };
+    const evidence = sampleEvidence();
+    return [
+      { id: 1, amountFen: 1850, merchant: '一食堂二楼', category: '餐饮', occurredAt: at(0, 12, 10), note: '', source: 'sample', evidence: evidence, imageHash: hashFor(evidence, 1850), createdAt: Date.now() },
+      { id: 2, amountFen: 400, merchant: '地铁2号线', category: '交通', occurredAt: at(0, 8, 5), note: '', source: 'manual', evidence: '地铁 4', imageHash: null, createdAt: Date.now() },
+      { id: 3, amountFen: 4200, merchant: '校门口书店', category: '学习', occurredAt: at(-1, 16, 20), note: '笔记本和笔', source: 'manual', evidence: '书店 42', imageHash: null, createdAt: Date.now() }
+    ];
+  }
+
+  function parseExpense(raw, now) {
+    const text = String(raw || '').trim();
+    const cands = [];
+    const add = (fen, priority, labelled) => { if (fen) cands.push({ fen: fen, priority: priority, labelled: !!labelled }); };
+    const labelRe = /(实付金额|实付|支付金额|付款金额|合计|总计|订单金额|消费金额)\s*[:：]?\s*[¥￥]?\s*(\d[\d,，]*(?:\.\d{1,2})?)/g;
+    for (const m of text.matchAll(labelRe)) {
+      const p = m[1].includes('实付') ? 5 : (m[1].includes('支付金额') || m[1].includes('付款金额')) ? 4 : 3;
+      add(parseYuan(m[2]), p, true);
+    }
+    const symRe = /[¥￥]\s*(\d[\d,，]*(?:\.\d{1,2})?)/g;
+    for (const m of text.matchAll(symRe)) add(parseYuan(m[1]), 2, false);
+    const yuanRe = /(\d[\d,，]*(?:\.\d{1,2})?)\s*元/g;
+    for (const m of text.matchAll(yuanRe)) add(parseYuan(m[1]), 1, false);
+    const plainRe = /(?<![\d.])(\d{1,7}\.\d{1,2})(?![\d.])/g;
+    for (const m of text.matchAll(plainRe)) add(parseYuan(m[1]), 0, false);
+
+    const labelled = cands.filter((c) => c.labelled);
+    let chosen = null;
+    if (labelled.length) {
+      labelled.sort((a, b) => (b.priority - a.priority) || (b.fen - a.fen));
+      chosen = labelled[0].fen;
+    } else if (cands.length) {
+      chosen = Math.max.apply(null, cands.map((c) => c.fen));
+    }
+    const distinct = Array.from(new Set(cands.map((c) => c.fen)));
+    let warning = null;
+    if (chosen == null) warning = '没认出金额，请自己填上。';
+    else if (distinct.length > 1) warning = '图里看到了多个金额，已先填入 ¥' + formatYuan(chosen) + '，请核对。';
+
+    let merchant = '未知商户';
+    const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    for (const line of lines) {
+      const m = line.match(/^(?:商户名称|收款商户|收款方|付款给|商户名|商户|商家)(?:\s*[:：]\s*|\s+)(.+)$/);
+      if (m) {
+        const candidate = m[1].trim().replace(/^[：:\-\s—]+/, '').replace(/\s+/g, ' ');
+        if (candidate) { merchant = candidate.slice(0, 20); break; }
+      }
+    }
+    if (merchant === '未知商户') {
+      const stop = ['支付成功', '支付失败', '付款成功', '交易成功', '账单详情', '交易详情', '查看详情', '微信支付', '支付宝', '银行卡', '零钱', '余额', '实付', '合计', '金额', '订单', '收款方', '商户', '时间', '备注', '商品说明'];
+      const fallback = lines.filter((l) => l.length >= 2 && l.length <= 40 && /[\u4e00-\u9fff]/.test(l) && !stop.some((w) => l.includes(w)));
+      if (fallback.length) {
+        let fb = fallback.sort((a, b) => b.length - a.length)[0];
+        fb = fb.replace(/[¥￥]\s*\d[\d,，]*(?:\.\d{1,2})?/g, ' ').replace(/\d[\d,，]*(?:\.\d{1,2})?\s*元/g, ' ').replace(/\d+(?:\.\d+)?/g, ' ').replace(/\s+/g, ' ').trim();
+        if (fb) merchant = fb.slice(0, 20);
+      }
+    }
+
+    let category = '其他';
+    const hay = merchant + ' ' + text;
+    const groups = [
+      ['餐饮', ['食堂', '餐', '饭', '咖啡', '奶茶', '外卖', '小吃', '面馆', '火锅']],
+      ['交通', ['地铁', '公交', '打车', '高铁', '火车', '出租', '滴滴', '出行']],
+      ['学习', ['书店', '书', '文具', '打印', '学费', '课程', '培训']],
+      ['购物', ['超市', '商店', '购物', '便利店', '商场', '百货']],
+      ['娱乐', ['电影', '游戏', '会员', '演出', 'KTV', 'ktv']]
+    ];
+    for (const pair of groups) {
+      if (pair[1].some((w) => hay.toLowerCase().includes(w.toLowerCase()))) { category = pair[0]; break; }
+    }
+    return { amountFen: chosen, merchant: merchant, category: category, occurredAt: now, evidence: text, imageHash: chosen != null ? hashFor(text, chosen) : null, warning: warning };
+  }
+
+  function setTab(tab) {
+    if (viewMode !== 'ledger') return;
+    currentTab = tab;
+    renderLedger();
+    el.ledgerScreen.scrollTop = 0;
+  }
+
+  function renderLedger() {
+    if (viewMode !== 'ledger') return;
+    const now = Date.now();
+    const today = new Date(now);
+    const monthEntries = entries.filter((e) => {
+      const d = new Date(e.occurredAt);
+      return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
+    });
+    const monthTotal = monthEntries.reduce((sum, e) => sum + e.amountFen, 0);
+    const todayTotal = entries.filter((e) => sameDay(e.occurredAt, now)).reduce((sum, e) => sum + e.amountFen, 0);
+    el.tvDateWeb.textContent = todayHeader();
+    el.monthTotal.textContent = '¥' + formatYuan(monthTotal);
+    el.monthCount.textContent = '共 ' + monthEntries.length + ' 笔';
+    el.todayTotal.textContent = '今天 ¥' + formatYuan(todayTotal);
+
+    const isMe = currentTab === 'me';
+    el.ledgerView.classList.toggle('hidden', isMe);
+    el.meView.classList.toggle('hidden', !isMe);
+    if (!isMe) {
+      el.homeTop.classList.toggle('hidden', currentTab !== 'home');
+      el.sectionTitle.textContent = currentTab === 'home' ? '最近明细' : '全部明细';
+      el.btnSeeAll.classList.toggle('hidden', currentTab !== 'home');
+      const sorted = entries.slice().sort((a, b) => (b.occurredAt - a.occurredAt) || (b.id - a.id));
+      const list = currentTab === 'home' ? sorted.slice(0, 5) : sorted;
+      el.emptyState.classList.toggle('hidden', list.length > 0);
+      el.entriesList.innerHTML = list.map(entryHtml).join('');
+    }
+    el.navHome.textContent = currentTab === 'home' ? '●　首页' : '首页';
+    el.navList.textContent = currentTab === 'list' ? '●　明细' : '明细';
+    el.navMe.textContent = currentTab === 'me' ? '●　我的' : '我的';
+    el.navHome.classList.toggle('active', currentTab === 'home');
+    el.navList.classList.toggle('active', currentTab === 'list');
+    el.navMe.classList.toggle('active', currentTab === 'me');
+  }
+
+  function entryHtml(e) {
+    const note = e.note ? ' · ' + esc(e.note) : '';
+    return '<div class="entry" data-id="' + e.id + '">' +
+      '<button class="entry-main" type="button" data-edit="' + e.id + '">' +
+        '<span class="entry-title"><span class="merchant">' + esc(e.merchant) + '</span><span class="tag ' + categoryClass(e.category) + '">' + esc(e.category) + '</span></span>' +
+        '<span class="entry-meta">' + esc(fmtShort(e.occurredAt)) + ' · ' + esc(sourceShort(e.source)) + note + '</span>' +
+      '</button>' +
+      '<div class="entry-side"><span class="entry-amount">¥' + formatYuan(e.amountFen) + '</span><button class="entry-delete" type="button" data-delete="' + e.id + '" aria-label="删除' + esc(e.merchant) + '">删除</button></div>' +
+    '</div>';
+  }
+
+  function showReview() {
+    if (!review) return;
+    viewMode = 'review';
+    el.ledgerShell.classList.add('hidden');
+    el.reviewShell.classList.remove('hidden');
+    const isEdit = review.editingId != null;
+    el.reviewTitle.textContent = isEdit ? '修改这一笔' : '复核这一笔';
+    el.rvSave.textContent = isEdit ? '保存修改' : '确认入账';
+    el.rvDelete.classList.toggle('hidden', !isEdit);
+    el.rvAmount.value = review.amountFen == null ? '' : formatYuan(review.amountFen);
+    el.rvMerchant.value = review.merchant === '未知商户' ? '' : review.merchant;
+    el.rvCategory.value = review.category;
+    el.rvTime.textContent = fmtFull(review.occurredAt);
+    el.rvNote.value = review.note || '';
+    el.rvBadge.textContent = sourceLabel(review.source);
+    el.rvEvidence.textContent = review.evidence || '（没有原文，这是手动记的一笔）';
+    el.rvAmountError.classList.add('hidden');
+    if (review.amountFen == null) {
+      el.rvAmountError.textContent = '没认出金额，请填一个';
+      el.rvAmountError.classList.remove('hidden');
+    }
+    if (review.warning && review.amountFen != null) {
+      el.rvHint.textContent = review.warning;
+      el.rvHint.classList.remove('hidden');
+    } else {
+      el.rvHint.classList.add('hidden');
+    }
+    refreshDuplicateBanner();
+    el.reviewScreen.scrollTop = 0;
+  }
+
+  function refreshDuplicateBanner() {
+    if (!review) return;
+    const fen = parseYuan(el.rvAmount.value);
+    const hash = review.source !== 'manual' && fen ? hashFor(review.evidence, fen) : null;
+    const dup = findDuplicate(hash, review.editingId);
+    if (dup) {
+      el.rvDuplicate.textContent = '这张截图已经记过：' + dup.merchant + ' · ¥' + formatYuan(dup.amountFen) + '（' + fmtShort(dup.occurredAt) + '）。确认时不会重复入账。';
+      el.rvDuplicate.classList.remove('hidden');
+    } else {
+      el.rvDuplicate.classList.add('hidden');
+    }
+  }
+
+  function openReviewForSample() {
+    const now = new Date();
+    const evidence = sampleEvidence();
+    const occurred = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 10, 0, 0).getTime();
+    review = { editingId: null, amountFen: 1850, merchant: '一食堂二楼', category: '餐饮', occurredAt: occurred, note: '', source: 'sample', evidence: evidence, imageHash: hashFor(evidence, 1850), warning: null, returnTab: currentTab };
+    showReview();
+  }
+  function openReviewManual(raw) {
+    const parsed = parseExpense(raw, Date.now());
+    review = { editingId: null, amountFen: parsed.amountFen, merchant: parsed.merchant, category: parsed.category, occurredAt: parsed.occurredAt, note: '', source: 'manual', evidence: parsed.evidence, imageHash: null, warning: parsed.warning, returnTab: currentTab };
+    showReview();
+  }
+  function openReviewForEdit(id) {
+    const entry = entries.find((e) => e.id === id);
+    if (!entry) { showToast('这条账目已经不存在'); return; }
+    review = { editingId: entry.id, amountFen: entry.amountFen, merchant: entry.merchant, category: entry.category, occurredAt: entry.occurredAt, note: entry.note || '', source: entry.source, evidence: entry.evidence || '', imageHash: entry.imageHash || null, warning: null, returnTab: currentTab };
+    showReview();
+  }
+  function closeReview(message) {
+    const returnTab = review ? review.returnTab : 'home';
+    viewMode = 'ledger';
+    review = null;
+    el.reviewShell.classList.add('hidden');
+    el.ledgerShell.classList.remove('hidden');
+    currentTab = returnTab || 'home';
+    renderLedger();
+    el.ledgerScreen.scrollTop = 0;
+    if (message) showToast(message);
+  }
+  function saveReview() {
+    if (!review) return;
+    const fen = parseYuan(el.rvAmount.value);
+    if (fen == null) {
+      el.rvAmountError.textContent = '金额不对，请填一个大于 0 的数字，最多两位小数';
+      el.rvAmountError.classList.remove('hidden');
+      el.rvAmount.focus();
+      return;
+    }
+    el.rvAmountError.classList.add('hidden');
+    const merchant = el.rvMerchant.value.trim() || '未知商户';
+    const category = CATEGORIES.includes(el.rvCategory.value) ? el.rvCategory.value : '其他';
+    const note = el.rvNote.value.trim();
+
+    if (review.editingId != null) {
+      const idx = entries.findIndex((e) => e.id === review.editingId);
+      if (idx < 0) { showToast('这条账目已经不存在'); closeReview(); return; }
+      entries[idx] = Object.assign({}, entries[idx], { amountFen: fen, merchant: merchant, category: category, note: note });
+      save();
+      closeReview('修改已保存');
+      return;
+    }
+
+    const hash = review.source !== 'manual' ? hashFor(review.evidence, fen) : null;
+    const duplicate = findDuplicate(hash, null);
+    if (duplicate) {
+      el.rvDuplicate.textContent = '这张截图已经记过：' + duplicate.merchant + ' · ¥' + formatYuan(duplicate.amountFen) + '（' + fmtShort(duplicate.occurredAt) + '）。不会重复入账。';
+      el.rvDuplicate.classList.remove('hidden');
+      showToast('这张截图已经记过，不会重复入账');
+      return;
+    }
+    entries.push({
+      id: nextId(), amountFen: fen, merchant: merchant, category: category, occurredAt: review.occurredAt,
+      note: note, source: review.source, evidence: review.evidence || '', imageHash: hash, createdAt: Date.now()
+    });
+    save();
+    closeReview('已记入本月账本');
+  }
+  function confirmDeleteFromReview() {
+    if (!review || review.editingId == null) return;
+    const id = review.editingId;
+    const merchant = review.merchant;
+    showDialog({
+      title: '删除这一笔？',
+      body: merchant + ' · ¥' + formatYuan(review.amountFen) + '\n删除后不能从这里撤销。',
+      okText: '删除', danger: true,
+      onOk: function () {
+        const idx = entries.findIndex((e) => e.id === id);
+        if (idx >= 0) { entries.splice(idx, 1); save(); }
+        closeReview('已删除');
+      }
+    });
+  }
+
+  function showUndo(entry, index) {
+    if (undoState && undoState.timer) clearTimeout(undoState.timer);
+    undoState = { entry: entry, index: index, timer: null };
+    el.undoText.textContent = '已删除「' + entry.merchant + '」';
+    el.undoBar.classList.remove('hidden');
+    undoState.timer = setTimeout(hideUndo, 5000);
+  }
+  function hideUndo() {
+    if (undoState && undoState.timer) clearTimeout(undoState.timer);
+    undoState = null;
+    el.undoBar.classList.add('hidden');
+  }
+  function deleteEntry(id) {
+    const idx = entries.findIndex((e) => e.id === id);
+    if (idx < 0) return;
+    const removed = entries.splice(idx, 1)[0];
+    save();
+    showUndo(removed, idx);
+    renderLedger();
+  }
+  function undoDelete() {
+    if (!undoState) return;
+    const state = undoState;
+    if (state.timer) clearTimeout(state.timer);
+    entries.splice(Math.min(state.index, entries.length), 0, state.entry);
+    undoState = null;
+    el.undoBar.classList.add('hidden');
+    save();
+    renderLedger();
+    showToast('已恢复「' + state.entry.merchant + '」');
+  }
+  function confirmDeleteEntry(id) {
+    const entry = entries.find((e) => e.id === id);
+    if (!entry) return;
+    showDialog({
+      title: '删除这一笔？',
+      body: entry.merchant + ' · ¥' + formatYuan(entry.amountFen) + '\n删除后可以立刻点「撤销」找回。',
+      okText: '删除', danger: true,
+      onOk: function () { deleteEntry(id); }
+    });
+  }
+
+  function showToast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.add('hidden'); }, 2400);
+  }
+
+  function showDialog(opts) {
+    el.dlgTitle.textContent = opts.title || '';
+    el.dlgBody.textContent = opts.body || '';
+    el.dlgOk.textContent = opts.okText || '确定';
+    el.dlgOk.className = 'dialog-btn ' + (opts.danger === false ? 'ok' : 'danger');
+    el.dlgCancel.textContent = opts.cancelText || '取消';
+    el.dlgCancel.classList.toggle('hidden', !!opts.hideCancel);
+    el.dialogActions.classList.toggle('one', !!opts.hideCancel);
+    pendingDialogOk = opts.onOk || null;
+    el.dialog.classList.remove('hidden');
+  }
+  function hideDialog() {
+    el.dialog.classList.add('hidden');
+    pendingDialogOk = null;
+  }
+  function confirmClear() {
+    if (entries.length === 0) { showToast('账本已经是空的'); return; }
+    showDialog({
+      title: '清空所有账目？',
+      body: '只清空一屏三记自己的本地账本，不影响其他应用。清空后不能撤销。',
+      okText: '清空', danger: true,
+      onOk: function () {
+        entries = [];
+        save();
+        hideUndo();
+        currentTab = 'home';
+        renderLedger();
+        showToast('账本已清空');
+      }
+    });
+  }
+  function showAbout() {
+    showDialog({
+      title: '关于一屏三记',
+      body: '一屏三记 0.1.0 雏形\n\n一个独立原型，以 Bellnote 3.22.2 为代码底座，沿用其 MIT 许可。\n\n流程：离线中文 OCR → 规则抽取 → 人工复核 → 本地 SQLite。\n\n截图不离开手机，账本也不上传。',
+      okText: '知道了', danger: false, hideCancel: true,
+      onOk: null
+    });
+  }
+
+  function openShotSheet() {
+    if (shotTimer) { clearTimeout(shotTimer); shotTimer = null; }
+    el.shotRead.disabled = false;
+    el.shotProgress.classList.add('hidden');
+    el.shotSheet.classList.remove('hidden');
+  }
+  function closeShotSheet() {
+    if (shotTimer) { clearTimeout(shotTimer); shotTimer = null; }
+    el.shotRead.disabled = false;
+    el.shotProgress.classList.add('hidden');
+    el.shotSheet.classList.add('hidden');
+  }
+  function readSampleFromSheet() {
+    if (el.shotRead.disabled) return;
+    el.shotRead.disabled = true;
+    el.shotProgressLabel.textContent = '正在读这张截图…';
+    el.shotProgress.classList.remove('hidden');
+    shotTimer = setTimeout(function () {
+      shotTimer = null;
+      el.shotRead.disabled = false;
+      el.shotProgress.classList.add('hidden');
+      el.shotSheet.classList.add('hidden');
+      openReviewForSample();
+    }, 900);
+  }
+  function openManualSheet() {
+    el.manualInput.value = '';
+    el.manualError.classList.add('hidden');
+    el.manualSheet.classList.remove('hidden');
+    setTimeout(function () { el.manualInput.focus(); }, 60);
+  }
+  function closeManualSheet() { el.manualSheet.classList.add('hidden'); }
+  function submitManual() {
+    const raw = el.manualInput.value.trim();
+    if (!raw) {
+      el.manualError.classList.remove('hidden');
+      el.manualInput.focus();
+      return;
+    }
+    closeManualSheet();
+    openReviewManual(raw);
+  }
+
+  function bindEvents() {
+    el.btnShot.addEventListener('click', openShotSheet);
+    el.shotClose.addEventListener('click', closeShotSheet);
+    el.shotRead.addEventListener('click', readSampleFromSheet);
+    el.shotSheet.addEventListener('click', function (ev) { if (ev.target === el.shotSheet) closeShotSheet(); });
+
+    el.btnDemo.addEventListener('click', function () {
+      el.btnDemo.disabled = true;
+      el.btnDemo.textContent = '正在读样例图…';
+      setTimeout(function () {
+        el.btnDemo.disabled = false;
+        el.btnDemo.textContent = '用样例图体验';
+        openReviewForSample();
+      }, 650);
+    });
+
+    el.btnManual.addEventListener('click', openManualSheet);
+    el.manualClose.addEventListener('click', closeManualSheet);
+    el.manualCancel.addEventListener('click', closeManualSheet);
+    el.manualGo.addEventListener('click', submitManual);
+    el.manualInput.addEventListener('input', function () { el.manualError.classList.add('hidden'); });
+    el.manualInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); submitManual(); } });
+    el.manualSheet.addEventListener('click', function (ev) { if (ev.target === el.manualSheet) closeManualSheet(); });
+
+    el.btnSeeAll.addEventListener('click', function () { setTab('list'); });
+    el.navHome.addEventListener('click', function () { setTab('home'); });
+    el.navList.addEventListener('click', function () { setTab('list'); });
+    el.navMe.addEventListener('click', function () { setTab('me'); });
+    el.btnClear.addEventListener('click', confirmClear);
+    el.btnAbout.addEventListener('click', showAbout);
+
+    el.entriesList.addEventListener('click', function (ev) {
+      const del = ev.target.closest('[data-delete]');
+      if (del) {
+        ev.stopPropagation();
+        confirmDeleteEntry(Number(del.getAttribute('data-delete')));
+        return;
+      }
+      const edit = ev.target.closest('[data-edit]');
+      if (edit) openReviewForEdit(Number(edit.getAttribute('data-edit')));
+    });
+    el.undoBtn.addEventListener('click', undoDelete);
+
+    el.btnReviewBack.addEventListener('click', function () { closeReview(); });
+    el.rvCancel.addEventListener('click', function () { closeReview(); });
+    el.rvSave.addEventListener('click', saveReview);
+    el.rvDelete.addEventListener('click', confirmDeleteFromReview);
+    el.rvAmount.addEventListener('input', refreshDuplicateBanner);
+
+    el.dlgCancel.addEventListener('click', hideDialog);
+    el.dlgOk.addEventListener('click', function () {
+      const action = pendingDialogOk;
+      hideDialog();
+      if (action) action();
+    });
+    el.dialog.addEventListener('click', function (ev) { if (ev.target === el.dialog) hideDialog(); });
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (!el.dialog.classList.contains('hidden')) { hideDialog(); return; }
+      if (!el.shotSheet.classList.contains('hidden')) { closeShotSheet(); return; }
+      if (!el.manualSheet.classList.contains('hidden')) { closeManualSheet(); return; }
+      if (viewMode === 'review') closeReview();
+    });
+  }
+
+  function tickClock() {
+    const d = new Date();
+    el.clock.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function init() {
+    const params = new URLSearchParams(window.location.search);
+    entries = loadEntries();
+    if (params.get('demo') === '1' && entries.length === 0) {
+      entries = seedDemo();
+      save();
+    }
+    bindEvents();
+    tickClock();
+    setInterval(tickClock, 30000);
+    renderLedger();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

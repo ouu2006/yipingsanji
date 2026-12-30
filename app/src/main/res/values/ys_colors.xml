@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ys_paper">#FFF9F2E5</color>
+    <color name="ys_card">#FFFFFCF5</color>
+    <color name="ys_ink">#FF1D2A24</color>
+    <color name="ys_ink_soft">#FF5E6C63</color>
+    <color name="ys_mute">#FF8B978F</color>
+    <color name="ys_line">#FFE8DCC8</color>
+    <color name="ys_accent">#FFE85D2A</color>
+    <color name="ys_accent_soft">#FFFFE3D6</color>
+    <color name="ys_moss">#FF315D4A</color>
+    <color name="ys_moss_deep">#FF1C4034</color>
+    <color name="ys_mint">#FFDDEBE0</color>
+    <color name="ys_amber">#FFF2C15E</color>
+    <color name="ys_cream">#FFFFF3DB</color>
+    <color name="ys_red">#FFB63D2D</color>
+</resources>
